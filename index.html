@@ -50,6 +50,12 @@
     .ihlal-satir { background: white; padding: 15px; margin-bottom: 8px; border-radius: 8px; display: flex; align-items: center; border: 1px solid #eee; cursor: pointer; font-size: 18px; }
     .ihlal-satir input[type="checkbox"] { width: 24px; height: 24px; margin: 0 15px 0 0; cursor: pointer; flex-shrink: 0; }
 
+    /* Elle yazılan ihlal */
+    .ihlal-diger { background: white; padding: 12px 15px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #eee; }
+    .ihlal-diger label { display: block; font-size: 18px; margin-bottom: 8px; color: #333; }
+    .ihlal-diger textarea { width: 100%; box-sizing: border-box; min-height: 64px; padding: 12px; font-size: 16px; font-family: inherit; border: 1px solid #ccc; border-radius: 8px; resize: vertical; }
+    .ihlal-diger textarea:focus { outline: none; border-color: #c9302c; box-shadow: 0 0 0 2px #c9302c33; }
+
     .btn-kaydet-ihlal { background: #c9302c; color: white; font-size: 18px; font-weight: bold; padding: 18px; margin-top: 15px; display: none; }
   </style>
 </head>
@@ -95,7 +101,10 @@
       <label class="ihlal-satir"><input type="checkbox" value="Sigara / tütün ürünü">Sigara / tütün ürünü</label>
       <label class="ihlal-satir"><input type="checkbox" value="Elektronik sigara">Elektronik sigara</label>
       <label class="ihlal-satir"><input type="checkbox" value="Makyaj /makyaj malzemesi">Makyaj /makyaj malzemesi</label>
-      <label class="ihlal-satir"><input type="checkbox" value="Diğer">Diğer</label>
+      <div class="ihlal-diger">
+        <label for="ihlalDiger">Listede olmayan ihlal (elle yazınız):</label>
+        <textarea id="ihlalDiger" maxlength="200" placeholder="Örn: Ders araç-gereci getirmedi"></textarea>
+      </div>
 
       <button id="btnIhlalKaydet" class="btn-kaydet-ihlal" onclick="seciliIhlalleriKaydet()">SEÇİLEN İHLALLERİ KAYDET</button>
     </div>
@@ -214,19 +223,23 @@
       document.getElementById("gecKaldiUyari").style.display = "none";
       document.getElementById("btnIhlalKaydet").style.display = "none";
       document.querySelectorAll('#ihlalAlani input[type="checkbox"]').forEach(cb => cb.checked = false);
+      document.getElementById("ihlalDiger").value = "";
       ogrenciKartiniGizle();
       aktifOgrenci = null;
     }
 
     function ihlalButonKontrol() {
       const seciliVar = Array.from(document.querySelectorAll('#ihlalAlani input[type="checkbox"]')).some(cb => cb.checked);
-      document.getElementById("btnIhlalKaydet").style.display = seciliVar ? "block" : "none";
+      const yazilanVar = document.getElementById("ihlalDiger").value.trim() !== "";
+      document.getElementById("btnIhlalKaydet").style.display = (seciliVar || yazilanVar) ? "block" : "none";
     }
 
     // Kutuya ya da yazısına dokunulduğunda kaydet butonunu güncelle
     document.querySelectorAll('#ihlalAlani input[type="checkbox"]').forEach(cb => {
       cb.addEventListener("change", ihlalButonKontrol);
     });
+    // Elle yazılan ihlal alanına yazıldıkça kaydet butonunu güncelle
+    document.getElementById("ihlalDiger").addEventListener("input", ihlalButonKontrol);
 
     // QR OKUNDUĞUNDA
     function kodOkundu(kod) {
@@ -272,6 +285,9 @@
       if (!aktifOgrenci || !aktifOgrenci.no) return;
 
       const secilenler = Array.from(document.querySelectorAll('#ihlalAlani input[type="checkbox"]:checked')).map(cb => cb.value);
+      // Elle yazılan ihlal: satır sonları ve fazla boşluklar tek boşluğa indirilir
+      const yazilan = document.getElementById("ihlalDiger").value.replace(/\s+/g, " ").trim();
+      if (yazilan) secilenler.push(yazilan);
       if (secilenler.length === 0) return;
 
       const ihlalMetni = secilenler.join(", ");
